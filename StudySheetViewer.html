@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Study Sheets">
+<meta name="theme-color" content="#00466B">
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%2300466B'/><text x='90' y='118' font-family='-apple-system,system-ui,sans-serif' font-size='96' font-weight='700' text-anchor='middle' fill='white'>S</text></svg>">
+<title>Study Sheet Viewer</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background: #F5F3EE;
+    color: #0F172A;
+    -webkit-font-smoothing: antialiased;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* ============ LIBRARY VIEW ============ */
+  #library { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+
+  .top {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid #E5E1D8;
+    background: #F5F3EE;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; }
+  .brand-mark {
+    width: 32px; height: 32px; background: #00466B; color: white;
+    border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 18px; align-self: center;
+  }
+  .brand-title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .brand-sub { font-size: 13px; color: #64748B; margin-left: 2px; }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    -webkit-appearance: none; appearance: none; border: 0;
+    padding: 11px 18px; border-radius: 10px; font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: transform .08s, background .15s, box-shadow .15s;
+    font-family: inherit; letter-spacing: -0.01em;
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: #00466B; color: white; box-shadow: 0 1px 2px rgba(0,70,107,.2); }
+  .btn-primary:hover { background: #003954; }
+  .btn-ghost { background: transparent; color: #00466B; border: 1px solid #C7D2DA; }
+  .btn-ghost:hover { background: #EDF3F6; }
+  .btn-danger { background: transparent; color: #B91C1C; border: 1px solid #FCA5A5; }
+  .btn-danger:hover { background: #FEF2F2; }
+
+  .content {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 20px 24px 40px;
+  }
+
+  .section-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+    color: #64748B; margin: 8px 0 12px;
+  }
+
+  .grid {
+    display: grid; gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+
+  .card {
+    background: white; border: 1px solid #E5E1D8; border-radius: 14px;
+    padding: 18px 18px 14px; cursor: pointer; position: relative;
+    transition: transform .1s, box-shadow .15s, border-color .15s;
+    display: flex; flex-direction: column; gap: 6px;
+    min-height: 128px;
+  }
+  .card:hover { border-color: #C7D2DA; box-shadow: 0 4px 12px rgba(15,23,42,.06); }
+  .card:active { transform: scale(0.985); }
+  .card-title {
+    font-size: 16px; font-weight: 700; color: #0F172A;
+    line-height: 1.3; letter-spacing: -0.01em;
+    word-break: break-word; padding-right: 30px;
+  }
+  .card-meta { font-size: 12.5px; color: #64748B; margin-top: auto; padding-top: 8px; }
+  .card-meta span + span::before { content: " · "; color: #CBD5E1; }
+
+  .card-menu {
+    position: absolute; top: 10px; right: 8px;
+    width: 34px; height: 34px; border-radius: 8px;
+    background: transparent; border: 0; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #94A3B8; font-size: 20px; line-height: 1;
+  }
+  .card-menu:hover { background: #F1EFEA; color: #0F172A; }
+  .card-menu:active { background: #E5E1D8; }
+
+  .empty {
+    text-align: center; padding: 60px 20px;
+    color: #64748B;
+  }
+  .empty-icon {
+    width: 64px; height: 64px; margin: 0 auto 20px;
+    border-radius: 16px; background: #EDEAE1;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 32px;
+  }
+  .empty h2 { margin: 0 0 8px; font-size: 20px; color: #0F172A; font-weight: 700; letter-spacing: -0.01em; }
+  .empty p { margin: 0 auto; max-width: 380px; line-height: 1.5; font-size: 14.5px; }
+
+  .install-tip {
+    margin-top: 32px; padding: 18px 20px; border-radius: 12px;
+    background: #EDF3F6; border: 1px solid #C7D2DA;
+    font-size: 13.5px; color: #0F172A; line-height: 1.55;
+    max-width: 640px;
+  }
+  .install-tip strong { color: #00466B; }
+  .install-tip .kbd {
+    display: inline-block; padding: 1px 7px; border-radius: 5px;
+    background: white; border: 1px solid #C7D2DA;
+    font-family: -apple-system, sans-serif; font-size: 12.5px; font-weight: 600;
+    margin: 0 1px;
+  }
+  .install-tip.hidden { display: none; }
+  .install-close {
+    float: right; background: none; border: 0; cursor: pointer;
+    color: #64748B; font-size: 18px; padding: 0 4px; margin: -2px -4px 0 8px;
+  }
+
+  /* ============ VIEWER VIEW ============ */
+  #viewer {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column;
+    background: white;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    transform: translateX(100%);
+    transition: transform .28s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  #viewer.open { transform: translateX(0); }
+
+  .viewer-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; height: 48px;
+    border-bottom: 1px solid #E5E1D8;
+    background: #F5F3EE;
+    flex-shrink: 0;
+  }
+  .viewer-back {
+    -webkit-appearance: none; appearance: none;
+    background: transparent; border: 0; cursor: pointer;
+    color: #00466B; font-size: 15px; font-weight: 600;
+    padding: 6px 10px; border-radius: 8px; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 4px;
+    min-height: 36px;
+  }
+  .viewer-back:active { background: #EDF3F6; }
+  .viewer-title {
+    flex: 1; text-align: center; font-size: 14.5px; font-weight: 600;
+    color: #0F172A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    padding: 0 10px;
+  }
+  .viewer-fs {
+    background: transparent; border: 0; cursor: pointer;
+    color: #64748B; font-size: 18px; padding: 6px 10px; border-radius: 8px;
+    min-height: 36px; min-width: 40px;
+  }
+  .viewer-fs:active { background: #EDF3F6; }
+
+  #sheetFrame {
+    flex: 1; width: 100%; border: 0;
+    background: white;
+  }
+
+  /* Fullscreen mode inside viewer */
+  #viewer.fs .viewer-bar { display: none; }
+  #viewer.fs #reopenBar { display: flex; }
+
+  #reopenBar {
+    display: none;
+    position: absolute; top: env(safe-area-inset-top, 0px); left: 12px;
+    z-index: 10;
+    background: rgba(0, 70, 107, 0.9); color: white;
+    border: 0; border-radius: 20px; cursor: pointer;
+    padding: 6px 12px; font-size: 12px; font-weight: 600;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    align-items: center; gap: 6px;
+    min-height: 30px;
+  }
+
+  /* ============ MODAL ============ */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.5);
+    z-index: 200; display: none; align-items: center; justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: white; border-radius: 16px; padding: 24px;
+    width: 100%; max-width: 400px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+  }
+  .modal h3 { margin: 0 0 6px; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .modal p { margin: 0 0 16px; font-size: 14px; color: #64748B; line-height: 1.5; }
+  .modal input {
+    width: 100%; padding: 11px 14px; border: 1px solid #D5D1C7;
+    border-radius: 10px; font-size: 16px; font-family: inherit;
+    background: #FBFAF7;
+    margin-bottom: 20px;
+    -webkit-appearance: none;
+  }
+  .modal input:focus { outline: none; border-color: #00466B; background: white; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .modal-actions .btn { flex: 0 1 auto; }
+
+  /* ============ TOAST ============ */
+  #toast {
+    position: fixed; bottom: calc(24px + env(safe-area-inset-bottom));
+    left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #0F172A; color: white; padding: 12px 20px;
+    border-radius: 10px; font-size: 14px; font-weight: 500;
+    z-index: 300; opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    box-shadow: 0 8px 20px rgba(0,0,0,.2);
+    max-width: calc(100vw - 40px);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Small screens */
+  @media (max-width: 600px) {
+    .top { padding: 16px 16px 12px; }
+    .content { padding: 16px 16px 40px; }
+    .brand-title { font-size: 19px; }
+    .brand-sub { display: none; }
+    .btn { padding: 10px 14px; font-size: 14px; }
+    .grid { grid-template-columns: 1fr; gap: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ LIBRARY VIEW ============ -->
+<div id="library">
+  <div class="top">
+    <div class="brand">
+      <span class="brand-mark">S</span>
+      <div>
+        <div class="brand-title">Study Sheets</div>
+        <div class="brand-sub">Cloze viewer for iPad</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="loadOneOff()">Open once</button>
+      <button class="btn btn-primary" onclick="addSheet()">
+        <span style="font-size:18px;line-height:1;margin-top:-1px">+</span> Add sheet
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div id="sheetList"></div>
+    <div id="emptyState" class="empty" style="display:none">
+      <div class="empty-icon">📚</div>
+      <h2>No sheets yet</h2>
+      <p>Tap <strong>Add sheet</strong> to load an HTML study sheet from Files, iCloud Drive, or anywhere on your iPad. Stored sheets keep their SR review progress across sessions.</p>
+    </div>
+
+    <div class="install-tip" id="installTip">
+      <button class="install-close" onclick="dismissInstallTip()" aria-label="Dismiss">×</button>
+      <strong>Add to Home Screen</strong> so your progress persists and it opens like a real app: tap the Share button in Safari, then <span class="kbd">Add to Home Screen</span>. Open the app from that icon every time — that's how localStorage (SR data, saved state) stays intact.
+    </div>
+  </div>
+</div>
+
+<!-- Hidden file input for both add and one-off -->
+<input type="file" id="fileInput" accept=".html,text/html" style="display:none">
+
+<!-- ============ VIEWER VIEW ============ -->
+<div id="viewer">
+  <div class="viewer-bar">
+    <button class="viewer-back" onclick="closeViewer()">
+      <span style="font-size:20px;line-height:0.8;margin-top:-2px">‹</span> Library
+    </button>
+    <div class="viewer-title" id="viewerTitle"></div>
+    <button class="viewer-fs" onclick="toggleFullscreen()" title="Fullscreen">⛶</button>
+  </div>
+  <button id="reopenBar" onclick="toggleFullscreen()">← Library</button>
+  <iframe id="sheetFrame" allow="clipboard-read; clipboard-write"></iframe>
+</div>
+
+<!-- ============ RENAME MODAL ============ -->
+<div class="modal-backdrop" id="renameModal">
+  <div class="modal">
+    <h3>Rename sheet</h3>
+    <p>Change how this sheet appears in your library. Doesn't affect the file's contents.</p>
+    <input type="text" id="renameInput" placeholder="Sheet name">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeRename()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmRename()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ACTION SHEET (per-card menu) ============ -->
+<div class="modal-backdrop" id="actionSheet">
+  <div class="modal">
+    <h3 id="actionTitle">Sheet options</h3>
+    <p id="actionMeta"></p>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:6px">
+      <button class="btn btn-ghost" style="justify-content:center" onclick="openFromMenu()">Open</button>
+      <button class="btn btn-ghost" style="justify-content:center" onclick="renameFromMenu()">Rename</button>
+      <button class="btn btn-ghost" style="justify-content:center" onclick="replaceFromMenu()">Replace file…</button>
+      <button class="btn btn-danger" style="justify-content:center" onclick="deleteFromMenu()">Delete</button>
+    </div>
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn btn-ghost" onclick="closeActionSheet()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   Storage: IndexedDB for sheet files
+   localStorage from srcdoc iframes is shared with parent, so
+   the study sheets' own SR/save state persists automatically.
+   ============================================================ */
+
+const DB_NAME = 'studySheetViewer';
+const DB_VERSION = 1;
+const STORE = 'sheets';
+
+let db = null;
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) {
+        const store = d.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+        store.createIndex('lastOpened', 'lastOpened');
+      }
+    };
+    req.onsuccess = () => { db = req.result; resolve(db); };
+    req.onerror = () => reject(req.error);
+  });
+}
+function tx(mode='readonly') { return db.transaction(STORE, mode).objectStore(STORE); }
+
+function dbAll() {
+  return new Promise((res, rej) => {
+    const r = tx().getAll();
+    r.onsuccess = () => res(r.result || []);
+    r.onerror = () => rej(r.error);
+  });
+}
+function dbGet(id) {
+  return new Promise((res, rej) => {
+    const r = tx().get(id);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function dbPut(obj) {
+  return new Promise((res, rej) => {
+    const r = tx('readwrite').put(obj);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function dbDel(id) {
+  return new Promise((res, rej) => {
+    const r = tx('readwrite').delete(id);
+    r.onsuccess = () => res();
+    r.onerror = () => rej(r.error);
+  });
+}
+
+/* ============ HELPERS ============ */
+
+function toast(msg, ms=2200) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+function fmtSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(0) + ' KB';
+  return (bytes/1024/1024).toFixed(1) + ' MB';
+}
+
+function fmtRelative(ts) {
+  if (!ts) return 'Never opened';
+  const diff = Date.now() - ts;
+  const min = 60000, hr = 3600000, day = 86400000;
+  if (diff < min) return 'Just now';
+  if (diff < hr) return Math.floor(diff/min) + ' min ago';
+  if (diff < day) return Math.floor(diff/hr) + 'h ago';
+  if (diff < day*7) return Math.floor(diff/day) + 'd ago';
+  const d = new Date(ts);
+  return d.toLocaleDateString(undefined, { month:'short', day:'numeric' });
+}
+
+function extractTitle(html, fallback) {
+  // Try <title>
+  const m = html.match(/<title>([^<]{1,200})<\/title>/i);
+  if (m && m[1].trim()) {
+    return m[1].trim().replace(/\s*—\s*Cloze Study Sheet\s*$/i, '').trim();
+  }
+  // Try first <h1>
+  const h = html.match(/<h1[^>]*>([\s\S]{1,200}?)<\/h1>/i);
+  if (h && h[1]) {
+    const stripped = h[1].replace(/<[^>]+>/g, '').trim();
+    if (stripped) return stripped;
+  }
+  return fallback.replace(/\.html?$/i, '').replace(/_/g, ' ');
+}
+
+/* ============ LIBRARY RENDER ============ */
+
+async function renderLibrary() {
+  const sheets = await dbAll();
+  sheets.sort((a, b) => (b.lastOpened || 0) - (a.lastOpened || 0));
+
+  const list = document.getElementById('sheetList');
+  const empty = document.getElementById('emptyState');
+
+  if (sheets.length === 0) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+
+  empty.style.display = 'none';
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+
+  for (const s of sheets) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.onclick = (e) => {
+      if (e.target.closest('.card-menu')) return;
+      openSheet(s.id);
+    };
+
+    const title = document.createElement('div');
+    title.className = 'card-title';
+    title.textContent = s.title || s.filename;
+
+    const meta = document.createElement('div');
+    meta.className = 'card-meta';
+    meta.innerHTML =
+      `<span>${fmtRelative(s.lastOpened)}</span>` +
+      `<span>${fmtSize(s.size)}</span>`;
+
+    const menu = document.createElement('button');
+    menu.className = 'card-menu';
+    menu.innerHTML = '⋯';
+    menu.setAttribute('aria-label', 'Options');
+    menu.onclick = (e) => { e.stopPropagation(); openActionSheet(s.id); };
+
+    card.appendChild(menu);
+    card.appendChild(title);
+    card.appendChild(meta);
+    grid.appendChild(card);
+  }
+
+  list.innerHTML = '';
+  list.appendChild(grid);
+}
+
+/* ============ FILE LOADING ============ */
+
+let fileMode = 'add'; // 'add' | 'oneoff' | 'replace'
+let replaceId = null;
+
+function addSheet() { fileMode = 'add'; document.getElementById('fileInput').click(); }
+function loadOneOff() { fileMode = 'oneoff'; document.getElementById('fileInput').click(); }
+
+document.getElementById('fileInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = ''; // reset so same file can be picked again
+
+  const text = await file.text();
+  const title = extractTitle(text, file.name);
+
+  if (fileMode === 'oneoff') {
+    openInline(title, text);
+    return;
+  }
+
+  if (fileMode === 'replace' && replaceId != null) {
+    const existing = await dbGet(replaceId);
+    if (existing) {
+      existing.html = text;
+      existing.size = text.length;
+      existing.filename = file.name;
+      existing.updated = Date.now();
+      await dbPut(existing);
+      toast('Replaced');
+      replaceId = null;
+      renderLibrary();
+    }
+    return;
+  }
+
+  // Add
+  const rec = {
+    title,
+    filename: file.name,
+    html: text,
+    size: text.length,
+    added: Date.now(),
+    lastOpened: 0
+  };
+  const id = await dbPut(rec);
+  toast('Added "' + title + '"');
+  renderLibrary();
+});
+
+/* ============ VIEWER ============ */
+
+let currentSheetId = null;
+
+async function openSheet(id) {
+  const sheet = await dbGet(id);
+  if (!sheet) { toast('Sheet not found'); return; }
+
+  sheet.lastOpened = Date.now();
+  await dbPut(sheet);
+  currentSheetId = id;
+
+  const frame = document.getElementById('sheetFrame');
+  frame.srcdoc = sheet.html;
+
+  document.getElementById('viewerTitle').textContent = sheet.title || sheet.filename;
+  document.getElementById('viewer').classList.add('open');
+  document.getElementById('viewer').classList.remove('fs');
+}
+
+function openInline(title, html) {
+  currentSheetId = null;
+  const frame = document.getElementById('sheetFrame');
+  frame.srcdoc = html;
+  document.getElementById('viewerTitle').textContent = title + ' (unsaved)';
+  document.getElementById('viewer').classList.add('open');
+  document.getElementById('viewer').classList.remove('fs');
+}
+
+function closeViewer() {
+  document.getElementById('viewer').classList.remove('open', 'fs');
+  // Clear srcdoc after animation to free memory
+  setTimeout(() => {
+    document.getElementById('sheetFrame').srcdoc = '';
+  }, 400);
+  currentSheetId = null;
+  renderLibrary();
+}
+
+function toggleFullscreen() {
+  document.getElementById('viewer').classList.toggle('fs');
+}
+
+/* ============ ACTION SHEET (per-card menu) ============ */
+
+let menuId = null;
+
+async function openActionSheet(id) {
+  menuId = id;
+  const s = await dbGet(id);
+  if (!s) return;
+  document.getElementById('actionTitle').textContent = s.title || s.filename;
+  document.getElementById('actionMeta').textContent =
+    fmtSize(s.size) + ' · Added ' + new Date(s.added).toLocaleDateString();
+  document.getElementById('actionSheet').classList.add('open');
+}
+function closeActionSheet() {
+  document.getElementById('actionSheet').classList.remove('open');
+  menuId = null;
+}
+
+function openFromMenu() {
+  const id = menuId; closeActionSheet();
+  if (id != null) openSheet(id);
+}
+async function renameFromMenu() {
+  if (menuId == null) return;
+  const s = await dbGet(menuId);
+  const input = document.getElementById('renameInput');
+  input.value = s.title || s.filename;
+  closeActionSheet();
+  document.getElementById('renameModal').classList.add('open');
+  setTimeout(() => { input.focus(); input.select(); }, 100);
+  renameTargetId = s.id;
+}
+function replaceFromMenu() {
+  const id = menuId; closeActionSheet();
+  if (id == null) return;
+  fileMode = 'replace';
+  replaceId = id;
+  document.getElementById('fileInput').click();
+}
+async function deleteFromMenu() {
+  if (menuId == null) return;
+  const s = await dbGet(menuId);
+  const id = menuId;
+  closeActionSheet();
+  if (!confirm('Delete "' + (s.title || s.filename) + '"?\n\nThis removes the sheet from your library. SR review data stored in browser storage is not deleted — reload the sheet later to resume where you left off.')) return;
+  await dbDel(id);
+  toast('Deleted');
+  renderLibrary();
+}
+
+/* ============ RENAME MODAL ============ */
+
+let renameTargetId = null;
+function closeRename() {
+  document.getElementById('renameModal').classList.remove('open');
+  renameTargetId = null;
+}
+async function confirmRename() {
+  if (renameTargetId == null) return closeRename();
+  const val = document.getElementById('renameInput').value.trim();
+  if (!val) return closeRename();
+  const s = await dbGet(renameTargetId);
+  s.title = val;
+  await dbPut(s);
+  closeRename();
+  renderLibrary();
+  toast('Renamed');
+}
+document.getElementById('renameInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') confirmRename();
+  if (e.key === 'Escape') closeRename();
+});
+
+/* ============ INSTALL TIP ============ */
+function dismissInstallTip() {
+  document.getElementById('installTip').classList.add('hidden');
+  localStorage.setItem('viewer_installTipDismissed', '1');
+}
+if (localStorage.getItem('viewer_installTipDismissed')) {
+  document.getElementById('installTip').classList.add('hidden');
+}
+// Hide install tip if running standalone (already added to home screen)
+if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+  document.getElementById('installTip').classList.add('hidden');
+}
+
+/* ============ MODAL BACKDROP CLICKS ============ */
+document.getElementById('renameModal').addEventListener('click', (e) => {
+  if (e.target.id === 'renameModal') closeRename();
+});
+document.getElementById('actionSheet').addEventListener('click', (e) => {
+  if (e.target.id === 'actionSheet') closeActionSheet();
+});
+
+/* ============ HANDLE HARDWARE BACK / SWIPE ============ */
+// Prevent iPad's swipe-back from breaking the viewer
+window.addEventListener('popstate', () => {
+  if (document.getElementById('viewer').classList.contains('open')) {
+    closeViewer();
+  }
+});
+
+/* ============ INIT ============ */
+(async () => {
+  try {
+    await openDB();
+    await renderLibrary();
+  } catch (err) {
+    console.error(err);
+    toast('Storage error — check Safari settings');
+  }
+})();
+</script>
+</body>
+</html>
